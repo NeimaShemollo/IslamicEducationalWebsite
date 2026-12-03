@@ -13,4 +13,4 @@ pool.on("error",(err)=>{
     console.log(err)
 })
 
-export const query (text,params) => pool.query(text,params)
+export const query = (text,params) => pool.query(text,params)

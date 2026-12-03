@@ -1,7 +1,7 @@
 import { email, toLowerCase, z } from 'zod'
 
 
-export const registerSchema = z.object({
+export const userSchema = z.object({
     full_name: z
        .string({required_error:'Full name is required'})
        .trim()
