@@ -4,6 +4,7 @@ import argon2 from "argon2"
 import { pool } from "../../Config/db.js"
 import { asyncHandle } from "../../utils/errorAsync.js"
 import { generateToken } from "../../utils/createToken.js"
+import { success } from 'zod'
 
 const findUserByEmailOrPhone = async (email,phone) =>{
         const normalizedEmail =email.trim().toLowerCase();
@@ -63,4 +64,97 @@ const findUserByEmailOrPhone = async (email,phone) =>{
     user:newUser
    })
    
+ })
+
+ export const getUsers=asyncHandle(async(req,res,next)=>{
+  const page=parseInt(req.query.page,10) || 1 ;
+  const limit=parseInt(req.query.limit,10) || 10 ;
+  const offset=(page-1)*limit
+  const { rows } =await pool.query(`SELECT id,
+    full_name,phone,email,gender,role,telegram_id,created_at
+    FROM users 
+    ORDER BY created_at DESC LIMIT $1 OFFSET $2`,[limit,offset]
+  )
+    return res.status(200).json({success:true,users:rows})
+ }) 
+ export const getUser=asyncHandle(async(req,res,next)=>{
+  const { id } =req.params
+  if(!Number.isInteger(Number(id)) || Number(id)<=0){
+    return res.status(400).json({success:false,message:"Invalid id"})
+  }
+  const { rows }=await pool.query(
+    `SELECT id,full_name,phone,email,gender,role,telegram_id,created_at 
+    FROM users 
+    WHERE id=$1`,
+    [Number(id)]
+  )
+  if(rows.length ===0){
+    return res.status(404).json({
+      success:false,
+      message:"User not found"
+    })
+  }
+   return res.status(200).json({
+    success:true,
+    user:rows[0]
+   })
+ })
+ export const userUpdate=asyncHandle(async(req,res,next)=>{
+  const { id }=req.params
+  const {full_name,phone,email,role}=req.body
+  if(!Number.isInteger(Number(id)) || Number(id)<=0){
+    return res.status(400).json({success:false,message:"Invalid id"})
+  }
+  const query=`UPDATE users 
+  SET
+  full_name=COALESCE($1,full_name),
+  phone=COALESCE($2,phone),
+  email=COALESCE($3,email),
+  role=COALESCE($4,role)
+  WHERE id=$5
+  RETURNING id,full_name,phone,email,role,created_at;`
+  const values=[
+    full_name ?? null,
+    phone ?? null,
+    email ?? null,
+    role ?? null,
+    Number(id),
+  ]
+  const { rows }=await pool.query(query,values);
+  if(rows.length === 0){
+    return res.status(404).json({
+      success:false,
+      message:"User not found",
+      
+    })
+  }
+  return res.status(200).json({
+    success:true,
+    message:"User updated successfully",
+    data:rows[0],
+  })
+ })
+
+ export const deleteUser=asyncHandle(async(req,res,next)=>{
+  const { id }=req.params
+  if(!Number.isInteger(Number(id)) || Number(id)<=0){
+    return res.status(400).json({
+      success:false,
+      message:"Invalid id"
+    })
+  }
+ const { rows }=await pool.query(`DELETE FROM users WHERE ID=$1
+  RETURNING id,full_name,email`,[Number(id)])
+  
+  if(rows.length === 0){
+    return res.status(404).json({
+    success:false,
+    message:"User not found"
+    })
+  }
+  return res.status(200).json({
+    success:true,
+    message:"User deleted successfully",
+    data:rows[0],
+  })
  })

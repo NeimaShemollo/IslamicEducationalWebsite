@@ -1,4 +1,4 @@
-import { email, toLowerCase, z } from 'zod'
+import { z } from 'zod'
 
 
 export const userSchema = z.object({
@@ -35,10 +35,24 @@ export const userSchema = z.object({
         message: 'Registration is exclusively for female students and teachers.',
        }),  
     role: z
-       .enum(['student','teacher','admin'],{
+       .enum(['student','teacher'],{
         errorMap:() => ({ message:"Role must be either 'teacher','student' or 'admin'"})
        })
         .optional()
         .default('student')   
    }) 
+
+   export const userUpdateSchema=userSchema
+      .omit({ password:true,gender:true})
+      .extend({
+         role:z
+         .enum(['student','teacher','admin'],{
+            errorMap:() =>({message:"Role must be 'student','teacher','admin'"}),
+         })
+         .optional(),
+      })
+      .partial()
+      .refine((data)=>Object.keys(data).length > 0,{
+         message:'Please provide at least one field to update',
+      })
 
